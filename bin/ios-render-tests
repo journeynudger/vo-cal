@@ -26,9 +26,25 @@ xcodebuild test \
   -derivedDataPath DerivedData/ios-sim \
   -only-testing:VoCalRenderTests \
   -resultBundlePath "$RESULT_BUNDLE" \
-  2>&1 | grep -E "error:|failed|Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|Snapshot|file://|precision|pixels that match|skipped" | grep -v "^$" | head -80
-STATUS=${PIPESTATUS[0]}
+  >.build/render-tests.log 2>&1
+STATUS=$?
 set -e
+# Compiler output mentions SnapshotTesting hundreds of times. Keep it out of
+# the test summary and let xcodebuild finish before selecting lines to print.
+grep -E 'error:|Test Case .*failed|Test Suite .*failed|Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|pixels that match|precision:|skipped \(' \
+  .build/render-tests.log | tail -100 || true
+if [[ "$STATUS" -ne 0 ]]; then
+  echo "Failed test details"
+  if ! xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" 2>/dev/null | \
+    python3 -c 'import json, sys
+failures = json.load(sys.stdin).get("testFailures", [])
+for failure in failures[:40]:
+    print(failure.get("testIdentifierString", failure.get("testName", "Test")))
+    print(failure.get("failureText", "")[:700])
+sys.exit(0 if failures else 1)'; then
+    tail -40 .build/render-tests.log
+  fi
+fi
 echo "RENDER_TESTS_ELAPSED_S=$(( $(date +%s) - START ))"
 ls -1 /tmp/ui/*.png 2>/dev/null | sed 's|^|  |' | head -40
 if [[ "$STATUS" -ne 0 ]]; then
