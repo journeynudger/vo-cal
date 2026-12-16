@@ -550,3 +550,25 @@ def test_in_habits_the_bar_answers_with_what_the_page_draws(client, auth_headers
     assert (water["kind"], water["panel"]["metric"]) == ("shown", "water")
     calories = _ask(client, auth_headers, "how many calories so far")
     assert (calories["kind"], calories["line"]) == ("told", lines.NO_NUMBERS)
+
+
+def test_voice_question_requires_a_user(client):
+    assert client.post("/assist/ask", json={"text": "how many calories so far"}).status_code == 401
+
+
+def test_voice_question_reads_today_without_changing_tracking(client, auth_headers):
+    _protocol(client, auth_headers)
+    before = client.get("/tracking", headers=auth_headers).json()
+    number = client.post(
+        "/assist/ask", json={**DAY, "text": "how much protein do I have left"}, headers=auth_headers
+    )
+    assert number.status_code == 200
+    assert number.json()["panel"]["metric"] == "protein"
+    for phrase in ("switch to habits", "stop all reminders", "I ate a banana"):
+        response = client.post("/assist/ask", json={**DAY, "text": phrase}, headers=auth_headers)
+        assert response.status_code == 200
+        reply = response.json()
+        assert reply["kind"] == "told"
+        assert reply["change"] is None
+        assert reply["undo"] is None
+    assert client.get("/tracking", headers=auth_headers).json() == before

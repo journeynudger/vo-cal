@@ -526,7 +526,7 @@ private struct PlanSlotPicker: View {
                         SettingsSectionLabel(title: usuals.isEmpty ? "Type a meal" : "Or type a meal")
                         SettingsCard {
                             HStack(spacing: VoCalTheme.Spacing.m) {
-                                TextField("Two eggs on toast and a coffee", text: $text)
+                                TextField("Describe your meal", text: $text)
                                     .font(VoCalTheme.Fonts.primaryLabel)
                                     .foregroundStyle(VoCalTheme.Colors.ink)
                                     .textInputAutocapitalization(.never)
