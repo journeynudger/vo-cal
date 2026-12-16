@@ -98,9 +98,14 @@ func observabilitySinkFanOutIsolatesFailures() async throws {
     let records = try await waitForRecords(in: goodSink, count: 2)
 
     #expect(records.count == 2)
-    #expect(records.map(\.kind) == [.diagnostic, .measurement])
-    #expect(records[0].attributes["app_group_root"] == .string("/tmp/vocal"))
-    #expect(records[1].value == .integer(12))
+    // These calls each launch an independent Task. Assert both deliveries,
+    // including their payloads, without relying on executor scheduling order.
+    let diagnostic = try #require(records.first { $0.kind == .diagnostic })
+    let measurement = try #require(records.first { $0.kind == .measurement })
+    #expect(diagnostic.name == "observability.configure_failed")
+    #expect(diagnostic.attributes["app_group_root"] == .string("/tmp/vocal"))
+    #expect(measurement.name == "app.did_finish_launch_ms")
+    #expect(measurement.value == .integer(12))
 }
 
 private func waitForRecords(

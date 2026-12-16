@@ -85,7 +85,7 @@ struct LogSheet: View {
                     Text("Say what you ate")
                         .font(VoCalTheme.Fonts.primaryLabel)
                         .foregroundStyle(VoCalTheme.Colors.ink)
-                    Text("Tap and talk. Amounts help, like two eggs or a cup of rice.")
+                    Text("Review the portions before you log.")
                         .font(VoCalTheme.Fonts.formLabel)
                         .foregroundStyle(VoCalTheme.Colors.muted)
                         .fixedSize(horizontal: false, vertical: true)

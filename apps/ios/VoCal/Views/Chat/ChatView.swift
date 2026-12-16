@@ -261,7 +261,6 @@ struct ChatView: View {
         "How much protein so far?",
         "Show my calories",
         "Only remind me when I'm slipping",
-        "Two eggs and a slice of toast",
     ]
 
     @ViewBuilder
