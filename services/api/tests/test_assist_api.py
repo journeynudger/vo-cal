@@ -559,7 +559,9 @@ def test_voice_question_requires_a_user(client):
 def test_voice_question_reads_today_without_changing_tracking(client, auth_headers):
     _protocol(client, auth_headers)
     before = client.get("/tracking", headers=auth_headers).json()
-    number = client.post("/assist/ask", json={**DAY, "text": "how much protein do I have left"}, headers=auth_headers)
+    number = client.post(
+        "/assist/ask", json={**DAY, "text": "how much protein do I have left"}, headers=auth_headers
+    )
     assert number.status_code == 200
     assert number.json()["panel"]["metric"] == "protein"
     for phrase in ("switch to habits", "stop all reminders", "I ate a banana"):
@@ -567,5 +569,6 @@ def test_voice_question_reads_today_without_changing_tracking(client, auth_heade
         assert response.status_code == 200
         reply = response.json()
         assert reply["kind"] == "told"
-        assert reply["change"] is None and reply["undo"] is None
+        assert reply["change"] is None
+        assert reply["undo"] is None
     assert client.get("/tracking", headers=auth_headers).json() == before
