@@ -19,7 +19,7 @@ from ..meals.router import user_tz, zone_or_none
 from ..metrics import ASSIST_INTENTS
 from .apply import answer
 from .llm import AssistClient, AssistError, get_assist_client, parse_intent
-from .schemas import AssistReply, AssistRequest
+from .schemas import AssistReply, AssistRequest, Intent
 
 _logger = logging.getLogger(__name__)
 
@@ -30,6 +30,18 @@ AssistClientDep = Annotated[AssistClient, Depends(get_assist_client)]
 
 @router.post("", response_model=AssistReply)
 async def assist(req: AssistRequest, user_id: CurrentUser, db: Db, client: AssistClientDep) -> AssistReply:
+    return await _respond(req, user_id, db, client, read_only=False)
+
+
+@router.post("/ask", response_model=AssistReply)
+async def ask(req: AssistRequest, user_id: CurrentUser, db: Db, client: AssistClientDep) -> AssistReply:
+    """Spoken questions are read-only, including a misclassified question or quoted command."""
+    return await _respond(req, user_id, db, client, read_only=True)
+
+
+async def _respond(
+    req: AssistRequest, user_id: CurrentUser, db: Db, client: AssistClientDep, *, read_only: bool
+) -> AssistReply:
     try:
         raw = await client.extract(req.text, req.thread)
     except AssistError as exc:
@@ -37,6 +49,8 @@ async def assist(req: AssistRequest, user_id: CurrentUser, db: Db, client: Assis
         # failure surface with retry.
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "the reader did not answer") from exc
     intent = parse_intent(raw)
+    if read_only and intent.kind != "show":
+        intent = Intent(kind="other")
     tz_zone = zone_or_none(req.tz) or await user_tz(db, user_id)
     day = _bar_day(req.date, datetime.now(tz_zone).date())
     reply = await answer(db, user_id, intent, day=day, tz_zone=tz_zone)
